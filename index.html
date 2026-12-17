@@ -1,0 +1,349 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Kocatepe Zeka Oyunları Süper Ligi</title>
+<link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600&family=Barlow+Condensed:wght@600;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#eef1f4;--card:#fff;--ink:#14213d;--mute:#5c677d;--line:#d5dbe4;--acc:#0f7c74;--acc-ink:#fff;--gold:#c98a00;--bad:#b3261e;--soft:#e3f1ef}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0e1422;--card:#172033;--ink:#e8ecf4;--mute:#9aa6bd;--line:#2b3750;--acc:#3fc1b5;--acc-ink:#06201d;--gold:#f0b429;--bad:#ff8a80;--soft:#173437;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#0e1422;--card:#172033;--ink:#e8ecf4;--mute:#9aa6bd;--line:#2b3750;--acc:#3fc1b5;--acc-ink:#06201d;--gold:#f0b429;--bad:#ff8a80;--soft:#173437;color-scheme:dark}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 Barlow,system-ui,sans-serif}
+main,header .in{max-width:1040px;margin:0 auto;padding:0 16px}
+h1,h2,h3{font-family:'Barlow Condensed',Barlow,sans-serif;margin:0 0 10px;text-wrap:balance}
+h1{font-size:30px;margin:0}h2{font-size:22px}h3{font-size:18px}
+header{background:var(--card);border-bottom:4px solid var(--acc);padding-top:14px}
+.top{display:flex;flex-wrap:wrap;gap:10px;justify-content:space-between;align-items:center}
+nav{display:flex;flex-wrap:wrap;gap:2px;margin-top:10px}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer;border:1px solid var(--line);background:var(--card);border-radius:6px;padding:7px 12px;font-weight:500}
+button:disabled{opacity:.45;cursor:default}
+button.p,.seg button.on,.res button.on{background:var(--acc);border-color:var(--acc);color:var(--acc-ink)}
+button.d{color:var(--bad)}
+nav button{border:0;border-radius:6px 6px 0 0;background:none}nav button.on{background:var(--acc);color:var(--acc-ink)}
+:focus-visible{outline:3px solid var(--gold);outline-offset:1px}
+input,select,textarea{background:var(--card);border:1px solid var(--line);border-radius:6px;padding:7px 9px;width:100%;min-width:0}
+input[type=checkbox]{width:auto}
+label{display:block;font-size:13px;color:var(--mute)}
+.seg{display:flex;flex-wrap:wrap;gap:6px}
+main{padding-top:16px;padding-bottom:40px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:16px;margin-bottom:14px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:14px;align-items:start}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:end;margin:8px 0}.row>label{flex:1 1 130px}
+.games{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0}
+.games label{border:1px solid var(--line);border-radius:20px;padding:5px 11px;color:var(--ink);font-size:14px}
+.scroll{overflow-x:auto}table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}
+th,td{text-align:left;padding:7px 8px;border-bottom:1px solid var(--line)}th{font-size:13px;color:var(--mute);font-weight:600}
+.match{display:grid;grid-template-columns:1fr auto 1fr;gap:8px;align-items:center;padding:7px 0;border-bottom:1px solid var(--line)}
+.match span:last-child{text-align:right}.win{font-weight:600;color:var(--acc)}
+.res{display:flex;gap:4px;align-items:center;margin:3px 0}.champ{font-size:18px;border-left:5px solid var(--gold)}.res button{padding:4px 9px}
+.mute{color:var(--mute)}.warn{background:var(--soft);border-radius:8px;padding:8px 12px;margin:8px 0}
+.tag{display:inline-block;border-radius:4px;padding:1px 8px;background:var(--soft);font-weight:600}
+#login{max-width:420px;margin:32px auto}#login button{margin-top:6px}.who{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+dialog{background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:10px;max-width:360px}
+#msg{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:9px 16px;border-radius:8px;max-width:92%}
+#msg:empty{display:none}[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<header><div class="in">
+ <div class="top">
+  <div><h1 id="title">Kocatepe Okulu Zeka Oyunları Süper Ligi</h1><div class="mute">Öğrenci seçim ve eşlendirme programı · <span id="state">Yükleniyor…</span></div></div>
+  <div class="who" id="who" hidden><span class="mute" id="whoText"></span><button id="signout">Çıkış yap</button></div>
+  <div class="seg" id="levels" hidden><button data-level="ilk">İlkokul</button><button data-level="orta">Ortaokul</button></div>
+ </div>
+ <nav id="tabs" hidden><button data-tab="ana">Ana Panel</button><button data-tab="ogr">Öğrenciler</button><button data-tab="es">Eşlendirme</button><button data-tab="puan">Puan Durumu</button><button data-tab="secim">Takım Seçimi</button></nav>
+</div></header>
+<div class="card" id="login"><h2>Giriş</h2><p id="loginText">Yönetici ve danışman öğretmenler Google hesabıyla giriş yapar.</p><button class="p" id="signin">Google ile giriş yap</button></div>
+<main hidden>
+<section id="ana">
+ <div class="warn" id="testBox" hidden>Listede örnek test verisi var. Gerçek öğrencileri girmeden önce silin. <button class="d" id="testDel">Test verilerini sil</button></div>
+ <div class="card"><h2>Yönetici</h2>
+  <div class="row"><label>Yönetici adı<input id="admin"></label><label>Okul adı<input id="school"></label></div>
+ </div>
+ <div class="grid">
+  <form class="card" id="tForm"><h2>Danışman öğretmen ekle</h2>
+   <div class="row"><label>Ad soyad<input id="tName" required></label><label>Branş<input id="tBranch"></label><label>Google e-posta (giriş izni)<input id="tMail" type="email"></label><button class="p">Ekle</button></div>
+   <p class="mute">E-posta yazılan öğretmen kendi Google hesabıyla giriş yapıp öğrenci ve sonuç girebilir.</p>
+   <div id="tList"></div>
+  </form>
+  <form class="card" id="sForm"><h2 id="sHead">Öğrenci ekle</h2>
+   <div class="row"><label>Ad soyad<input id="sName" required></label></div>
+   <div class="row"><label>Sınıf / şube<input id="sClass" placeholder="4/A"></label><label>Okul no<input id="sNo" inputmode="numeric"></label><label>Danışman<select id="sTeacher"></select></label></div>
+   <div class="games" id="sGames"></div>
+   <div class="row"><button class="p" id="sSubmit">Öğrenciyi ekle</button><button type="button" id="sCancel" hidden>Vazgeç</button></div>
+   <details><summary>Toplu ekleme (liste yapıştır)</summary>
+    <p class="mute">Her satıra bir öğrenci: Ad Soyad; Sınıf; Okul No. Yukarıda işaretli oyunlar ve danışman hepsine uygulanır.</p>
+    <textarea id="bulk" rows="5" aria-label="Öğrenci listesi"></textarea><div class="row"><button type="button" id="bulkAdd">Listeyi ekle</button></div>
+   </details>
+  </form>
+ </div>
+ <div class="card"><h2>Oyunlara göre öğrenci sayısı</h2><div class="scroll" id="summary"></div></div>
+ <div class="card"><h2>Yedek</h2><p class="mute">Tüm verileri dosyaya indirin veya indirdiğiniz yedeği geri yükleyin.</p>
+  <div class="row"><button id="backup">Yedeği indir</button><label>Yedekten geri yükle<input type="file" id="restore" accept=".json"></label></div>
+ </div>
+</section>
+<section id="ogr" class="card" hidden><h2>Öğrenciler</h2>
+ <div class="row"><label>Ara<input id="search"></label><button id="csvStu">Excel listesi indir</button></div>
+ <div class="scroll" id="sList"></div>
+</section>
+<section id="es" hidden><div class="seg card" id="gameEs"></div><div id="draw"></div></section>
+<section id="puan" hidden><div class="seg card" id="gamePuan"></div>
+ <div class="card"><h2 id="pHead"></h2><div id="champ"></div><div class="scroll" id="table"></div>
+  <div class="row"><label>Galibiyet puanı<input type="number" id="win" step="0.5"></label><label>Beraberlik puanı<input type="number" id="draws" step="0.5"></label><label>Mağlubiyet puanı<input type="number" id="loss" step="0.5"></label></div>
+  <p class="mute">Her set ayrı puanlanır. Eşit puanda sıra: aralarındaki setler, sonra set galibiyeti.</p>
+ </div>
+</section>
+<section id="secim" hidden>
+ <div class="card"><h2>Takım seçimi</h2>
+  <div class="row"><label>Oyun başına asıl<input type="number" id="asil" min="0"></label><label>Oyun başına yedek<input type="number" id="yedek" min="0"></label><button id="csvTeam">Takım listesi indir</button></div>
+  <p class="mute">Seçim puan sırasına göre otomatik yapılır. İsterseniz öğrencinin durumunu elle değiştirin.</p>
+ </div><div class="grid" id="teams"></div>
+</section>
+</main>
+<dialog id="ask"><p id="askText"></p><div class="row"><button class="p" id="yes">Evet</button><button id="no">Vazgeç</button></div></dialog>
+<div id="msg" role="status"></div>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
+<script>
+const firebaseConfig={
+ apiKey:"AIzaSyBiZLuQfbekjnCz8WLT_0REfIJmbgxZM0U",
+ authDomain:"kocatepe-super-lig.firebaseapp.com",
+ projectId:"kocatepe-super-lig",
+ storageBucket:"kocatepe-super-lig.firebasestorage.app",
+ messagingSenderId:"242239973497",
+ appId:"1:242239973497:web:057ac869ba30ac6b780ca8"
+};
+const GAMES={ilk:['Motif','Equilibrio','Abluka','Küre','Pentago'],orta:['Abluka','Mangala','Küre','Pentago','Kulami']};
+const LN={ilk:'İlkokul',orta:'Ortaokul'};
+const DEF={school:'Kocatepe Okulu',admin:'Levent ŞANLI',win:3,draw:1,loss:0,asil:1,yedek:1,sets:3};
+const D={meta:{},teachers:{},students:{},leagues:{}};
+let level='ilk',tab='ana',game=0,edit=null,db=null,ready=false,isAdmin=false;
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+const S=()=>({...DEF,...D.meta.ayarlar});
+let mt;const say=t=>{$('msg').textContent=t;clearTimeout(mt);mt=setTimeout(()=>$('msg').textContent='',4000)};
+const ask=(t,fn)=>{$('askText').textContent=t;$('ask').showModal();$('yes').onclick=()=>{$('ask').close();fn()};$('no').onclick=()=>$('ask').close()};
+
+/* kayıt */
+const queue={};let pending=0,failed=false;
+const saved=()=>$('state').textContent='Otomatik kaydedildi ✓ '+new Date().toLocaleTimeString('tr-TR',{hour:'2-digit',minute:'2-digit'});
+function persist(c,id,v){
+ if(!db)return;
+ const p=c+'/'+id;if(!pending++)failed=false;$('state').textContent='Kaydediliyor…';
+ queue[p]=(queue[p]||Promise.resolve()).then(()=>v?db.doc(p).set(v):db.doc(p).delete()).catch(()=>{failed=true;say('Kaydedilemedi. Bağlantınızı ve düzenleme yetkinizi kontrol edin.')}).finally(()=>{if(!--pending){if(failed)$('state').textContent='Son değişiklik kaydedilemedi';else saved()}});
+}
+window.addEventListener('beforeunload',e=>{if(pending)e.preventDefault()});
+function save(c,id,v){if(!ready){say('Veriler yükleniyor, birazdan tekrar deneyin.');return false}D[c][id]=v;persist(c,id,v);render();return true}
+function drop(c,id){if(!ready)return;delete D[c][id];persist(c,id,null);render()}
+
+/* yardımcılar */
+const students=()=>Object.entries(D.students).map(([id,s])=>({id,...s})).sort((a,b)=>a.name.localeCompare(b.name,'tr'));
+const inGame=(l,g)=>students().filter(s=>s.level===l&&(s.games||[]).includes(g));
+const gName=()=>GAMES[level][game];
+const lid=(g=gName(),l=level)=>l+'-'+GAMES[l].indexOf(g);
+const league=(id=lid())=>D.leagues[id]||{format:'lig',rounds:[],over:{}};
+const nm=id=>D.students[id]?D.students[id].name+(D.students[id].cls?' ('+D.students[id].cls+')':''):'Silinmiş öğrenci';
+const shuffle=a=>{for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+
+/* eşlendirme */
+function roundRobin(ids){
+ const a=ids.slice();if(a.length%2)a.push(null);const n=a.length,out=[];
+ for(let r=0;r<n-1;r++){const m=[];for(let i=0;i<n/2;i++){let x=a[i],y=a[n-1-i];if(i===0&&r%2)[x,y]=[y,x];if(x===null)[x,y]=[y,x];m.push({a:x,b:y,r:''})}out.push({m});a.splice(1,0,a.pop())}
+ return out;
+}
+const setsOf=(L,x)=>L.sets>1?(x.s||Array(L.sets).fill('')):[x.r||''];
+const isDone=(L,x)=>x.b===null||setsOf(L,x).every(Boolean);
+const complete=L=>L.rounds.length>0&&L.rounds.every(r=>r.m.every(x=>isDone(L,x)));
+function standings(L,list){
+ const s=S(),t={};list.forEach(p=>t[p.id]={id:p.id,o:0,g:0,b:0,m:0,p:0,opp:[],vs:{}});
+ L.rounds.forEach(r=>r.m.forEach(x=>{const{a,b}=x;
+  if(b===null){if(L.format==='isv'&&t[a])t[a].p+=+s.win*(L.sets||1);return}
+  const res=setsOf(L,x).filter(Boolean);if(!res.length)return;
+  [[a,b,'a'],[b,a,'b']].forEach(([me,op,side])=>{const q=t[me];if(!q)return;q.o++;q.opp.push(op);res.forEach(v=>{const pt=+(v==='d'?s.draw:v===side?s.win:s.loss);if(v==='d')q.b++;else if(v===side)q.g++;else q.m++;q.p+=pt;q.vs[op]=(q.vs[op]||0)+pt})});
+ }));
+ const rows=Object.values(t);rows.forEach(x=>x.bh=x.opp.reduce((n,i)=>n+(t[i]?t[i].p:0),0));
+ rows.forEach(x=>x.h2h=rows.reduce((n,y)=>n+(y!==x&&y.p===x.p?x.vs[y.id]||0:0),0));
+ return rows.sort((x,y)=>y.p-x.p||y.h2h-x.h2h||y.g-x.g||y.bh-x.bh||nm(x.id).localeCompare(nm(y.id),'tr'));
+}
+function banner(L,list){
+ if(!complete(L)||(L.format==='isv'&&L.rounds.length<Math.ceil(Math.log2(list.length))))return'';
+ const[x,y]=standings(L,list);if(!x)return'';
+ if(y&&x.p===y.p&&x.h2h===y.h2h&&x.g===y.g&&x.bh===y.bh)return'<div class="warn"><b>Birincilikte eşitlik var.</b> Ek set oynatın ve temsilciyi Takım Seçimi ekranından belirleyin.</div>';
+ const over=Object.entries(L.over||{}).find(([,v])=>v==='asil');
+ return`<div class="warn champ">🏆 Şampiyon: <b>${esc(nm(x.id))}</b>, ${x.p} puan<br>Okul temsilcisi: <b>${esc(nm(over?over[0]:x.id))}</b></div>`;
+}
+function swissRound(L,list){
+ let order=standings(L,list).map(x=>x.id);
+ if(!L.rounds.length)order=shuffle(order);
+ const met=new Set(),byes=new Set();
+ L.rounds.forEach(r=>r.m.forEach(x=>x.b===null?byes.add(x.a):(met.add(x.a+'|'+x.b),met.add(x.b+'|'+x.a))));
+ let bye=null;
+ if(order.length%2){bye=[...order].reverse().find(i=>!byes.has(i))||order[order.length-1];order=order.filter(i=>i!==bye)}
+ let steps=0;
+ const pair=rest=>{if(!rest.length)return[];if(++steps>20000)return null;const[a,...o]=rest;for(const b of o){if(met.has(a+'|'+b))continue;const r=pair(o.filter(i=>i!==b));if(r)return[{a,b,r:''},...r]}return null};
+ let m=pair(order);
+ if(!m)return null;
+ if(bye)m.push({a:bye,b:null,r:''});
+ if(L.sets>1)m.forEach(x=>x.b!==null&&(x.s=Array(L.sets).fill('')));
+ return{m};
+}
+function makeDraw(format){
+ const list=inGame(level,gName());
+ if(list.length<2)return say('Eşlendirme için bu oyunda en az 2 öğrenci gerekir.');
+ const L={format,sets:+$('sets').value,rounds:[],over:league().over||{}};
+ L.rounds=format==='lig'?roundRobin(shuffle(list.map(s=>s.id))):[swissRound(L,list)];
+ if(L.sets>1)L.rounds.forEach(r=>r.m.forEach(x=>x.b!==null&&(x.s=Array(L.sets).fill(''))));
+ save('leagues',lid(),L);
+}
+
+/* çizim */
+const tbl=(h,rows,empty)=>rows.length?'<table><tr>'+h.map(x=>'<th>'+x+'</th>').join('')+'</tr>'+rows.map(r=>'<tr>'+r.map(c=>'<td>'+c+'</td>').join('')+'</tr>').join('')+'</table>':'<p class="mute">'+empty+'</p>';
+function gameChecks(sel){$('sGames').innerHTML=GAMES[level].map((g,i)=>`<label><input type="checkbox" id="g${i}" value="${g}" ${sel.includes(g)?'checked':''}> ${g}</label>`).join('')}
+const picked=()=>[...$('sGames').querySelectorAll('input:checked')].map(i=>i.value);
+let drawnLevel='';
+function render(){
+ const s=S();
+ document.querySelectorAll('[data-level]').forEach(b=>b.classList.toggle('on',b.dataset.level===level));
+ document.querySelectorAll('[data-tab]').forEach(b=>b.classList.toggle('on',b.dataset.tab===tab));
+ ['ana','ogr','es','puan','secim'].forEach(t=>$(t).hidden=t!==tab);
+ $('title').textContent=s.school+' Zeka Oyunları Süper Ligi';
+ for(const[i,k]of[['admin','admin'],['school','school'],['win','win'],['draws','draw'],['loss','loss'],['asil','asil'],['yedek','yedek']])if(document.activeElement!==$(i))$(i).value=s[k];
+ $('testBox').hidden=!students().some(x=>x.test);
+ for(const i of['admin','school','win','draws','loss','asil','yedek','tName','tBranch','tMail'])$(i).disabled=!isAdmin;
+ $('tForm').querySelector('button.p').disabled=!isAdmin;
+ if(drawnLevel!==level){gameChecks([]);drawnLevel=level}
+ $('sHead').textContent=LN[level]+' öğrencisi '+(edit?'düzenle':'ekle');
+ const teachers=Object.entries(D.teachers).sort((a,b)=>a[1].name.localeCompare(b[1].name,'tr'));
+ const cur=$('sTeacher').value;
+ $('sTeacher').innerHTML='<option value="">Seçilmedi</option>'+teachers.map(([id,t])=>`<option value="${esc(id)}">${esc(t.name)}</option>`).join('');
+ $('sTeacher').value=cur;if($('sTeacher').selectedIndex<0)$('sTeacher').value='';
+ $('tList').innerHTML=tbl(['Ad soyad','Branş','E-posta',''],teachers.map(([id,t])=>[esc(t.name),esc(t.branch),esc(t.email||'—'),isAdmin?`<button type="button" class="d" data-delt="${esc(id)}">Sil</button>`:'']),'Henüz danışman öğretmen eklenmedi.');
+ $('summary').innerHTML=tbl(['Oyun','Öğrenci'],GAMES[level].map(g=>[g,inGame(level,g).length]),'');
+ const q=$('search').value.toLocaleLowerCase('tr');
+ $('sList').innerHTML=tbl(['Ad soyad','Sınıf','No','Oyunlar','Danışman',''],students().filter(x=>x.level===level&&x.name.toLocaleLowerCase('tr').includes(q)).map(x=>[esc(x.name),esc(x.cls),esc(x.no),esc((x.games||[]).join(', ')),esc(D.teachers[x.teacher]?.name||'—'),`<button data-edit="${esc(x.id)}">Düzenle</button> <button class="d" data-del="${esc(x.id)}">Sil</button>`]),LN[level]+' listesinde öğrenci yok. Ana Panel’den ekleyin.');
+ for(const el of['gameEs','gamePuan'])$(el).innerHTML=GAMES[level].map((g,i)=>`<button data-game="${i}" class="${i===game?'on':''}">${g} (${inGame(level,g).length})</button>`).join('');
+ renderDraw();renderTable();renderTeams();
+}
+function renderDraw(){
+ const L=league(),list=inGame(level,gName()),n=list.length;
+ let h=`<div class="card"><h2>${LN[level]} · ${gName()}</h2>`;
+ if(!L.rounds.length){
+  h+=`<p>${n} öğrenci kayıtlı. Lig usulünde herkes herkesle oynar (${Math.max(0,n%2?n:n-1)} tur). Kalabalık gruplarda İsviçre sistemi daha az turda sıralama verir.</p><div class="row"><label>Maç başına set<select id="sets">${[1,3,5].map(k=>`<option ${k===+S().sets?'selected':''}>${k}</option>`).join('')}</select></label><button class="p" data-draw="lig">Lig fikstürü oluştur</button><button data-draw="isv">İsviçre 1. turu oluştur</button></div></div>`;
+  $('draw').innerHTML=h;return;
+ }
+ const last=L.rounds[L.rounds.length-1];
+ const done=last.m.every(x=>isDone(L,x));
+ const inDraw=new Set(L.rounds.flatMap(r=>r.m.flatMap(x=>[x.a,x.b])));
+ const miss=list.filter(p=>!inDraw.has(p.id)).length;
+ h+=`<p><span class="tag">${L.format==='lig'?'Lig usulü':'İsviçre sistemi'}</span> ${L.rounds.length} tur, maç başına ${L.sets||1} set</p>`+banner(L,list);
+ if(miss)h+=`<div class="warn">${miss} yeni öğrenci eşlendirmede yok. ${L.format==='lig'?'Fikstürü sıfırlayıp yeniden oluşturun.':'Sonraki turda eklenecek.'}</div>`;
+ h+='<div class="row">'+(L.format==='isv'?`<button class="p" data-next ${done?'':'disabled'}>Sonraki turu eşlendir</button>`:'')+'<button data-csvdraw>Fikstürü indir</button><button class="d" data-reset>Eşlendirmeyi sıfırla</button></div></div>';
+ const order=L.rounds.map((r,i)=>i);if(L.format==='isv')order.reverse();
+ const match=(x,i,j)=>{
+  if(x.b===null)return`<div class="match"><span>${esc(nm(x.a))}</span><span class="tag">BAY</span><span></span></div>`;
+  const res=setsOf(L,x),w=k=>res.filter(v=>v===k).length,lead=w('a')>w('b')?'a':w('b')>w('a')?'b':'';
+  return`<div class="match"><span class="${lead==='a'?'win':''}">${esc(nm(x.a))}</span><span>`+res.map((r,k)=>`<span class="res">${res.length>1?`<small class="mute">${k+1}. set</small>`:''}${[['a','1-0'],['d','½'],['b','0-1']].map(([v,t])=>`<button class="${r===v?'on':''}" data-res="${i},${j},${k},${v}" aria-pressed="${r===v}">${t}</button>`).join('')}</span>`).join('')+`</span><span class="${lead==='b'?'win':''}">${esc(nm(x.b))}</span></div>`;
+ };
+ h+=order.map(i=>`<div class="card"><h3>${i+1}. tur</h3>`+L.rounds[i].m.map((x,j)=>match(x,i,j)).join('')+'</div>').join('');
+ $('draw').innerHTML=h;
+}
+function renderTable(){
+ $('pHead').textContent=LN[level]+' · '+gName()+' puan durumu';
+ $('champ').innerHTML=banner(league(),inGame(level,gName()));
+ $('table').innerHTML=tbl(['Sıra','Öğrenci','Maç','Set G','Set B','Set M','Puan'],standings(league(),inGame(level,gName())).map((x,i)=>[i+1,esc(nm(x.id)),x.o,x.g,x.b,x.m,'<b>'+x.p+'</b>']),'Bu oyunda öğrenci yok.');
+}
+function team(g){
+ const s=S(),L=league(lid(g)),over=L.over||{},list=inGame(level,g),played=L.rounds.some(r=>r.m.some(x=>x.b!==null&&setsOf(L,x).some(Boolean)));
+ const rows=standings(L,list);let a=+s.asil,y=+s.yedek;
+ a-=rows.filter(r=>over[r.id]==='asil').length;y-=rows.filter(r=>over[r.id]==='yedek').length;
+ return rows.map(r=>{let st=over[r.id];if(!st){st='yok';if(played){if(a>0){st='asil';a--}else if(y>0){st='yedek';y--}}}return{...r,st,man:!!over[r.id]}});
+}
+const STN={asil:'Asıl',yedek:'Yedek',yok:'Seçilmedi'};
+function renderTeams(){
+ $('teams').innerHTML=GAMES[level].map((g,i)=>`<div class="card"><h3>${g}</h3><div class="scroll">`+tbl(['Öğrenci','Puan','Durum'],team(g).map(r=>[esc(nm(r.id)),r.p,`<select aria-label="Durum" data-over="${i},${esc(r.id)}"><option value="">Otomatik: ${r.man?'sıralama':STN[r.st]}</option>${Object.entries(STN).map(([v,t])=>`<option value="${v}" ${r.man&&r.st===v?'selected':''}>${t}</option>`).join('')}</select>`]),'Öğrenci yok.')+'</div></div>').join('');
+}
+
+$('testDel').onclick=()=>ask('Test öğrencileri ve onların maç sonuçları silinsin mi?',()=>{const ids=new Set(students().filter(x=>x.test).map(x=>x.id));for(const[id,L]of Object.entries(D.leagues))if(L.rounds.some(r=>r.m.some(x=>ids.has(x.a)||ids.has(x.b))))drop('leagues',id);ids.forEach(i=>drop('students',i));say('Test verileri silindi.')});
+
+/* indirme */
+function download(filename,data){
+ const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([data],{type:filename.endsWith('.json')?'application/json':'text/csv;charset=utf-8'}));
+ a.download=filename;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),1000);
+}
+const csv=rows=>'\ufeff'+rows.map(r=>r.map(c=>{let v=String(c??'');if(/^[=+\-@]/.test(v))v="'"+v;return'"'+v.replace(/"/g,'""')+'"'}).join(';')).join('\r\n');
+
+/* olaylar */
+document.addEventListener('click',e=>{
+ const b=e.target.closest('button');if(!b)return;const d=b.dataset;
+ if(d.level){level=d.level;game=0;resetForm();render()}
+ if(d.tab){tab=d.tab;render()}
+ if(d.game){game=+d.game;render()}
+ if(d.draw)makeDraw(d.draw);
+ if('next'in d){const L=structuredClone(league()),r=swissRound(L,inGame(level,gName()));if(!r)return say('Tekrarsız yeni eşleşme kalmadı.');L.rounds.push(r);save('leagues',lid(),L)}
+ if('reset'in d){const id=lid();ask(gName()+' eşlendirmesi ve girilen sonuçlar silinsin mi?',()=>drop('leagues',id))}
+ if(d.res){const[i,j,k,v]=d.res.split(','),L=structuredClone(league()),m=L.rounds[i].m[j];if(L.sets>1){m.s=setsOf(L,m).slice();m.s[k]=m.s[k]===v?'':v}else m.r=m.r===v?'':v;save('leagues',lid(),L)}
+ if('csvdraw'in d){const L=league();download(LN[level]+'-'+gName()+'-fikstur.csv',csv([['Tur','1. oyuncu','Set sonuçları','2. oyuncu'],...L.rounds.flatMap((r,i)=>r.m.map(x=>[i+1,nm(x.a),x.b===null?'BAY':setsOf(L,x).map(v=>({a:'1-0',b:'0-1',d:'½-½'})[v]||'-').join(' | '),x.b===null?'':nm(x.b)]))]))}
+ if(d.delt){ask((D.teachers[d.delt]?.name||'Öğretmen')+' silinsin mi?',()=>dropTeacher(d.delt))}
+ if(d.del){ask((D.students[d.del]?.name||'Öğrenci')+' silinsin mi?',()=>drop('students',d.del))}
+ if(d.edit){const x=D.students[d.edit];edit=d.edit;tab='ana';render();$('sName').value=x.name;$('sClass').value=x.cls||'';$('sNo').value=x.no||'';$('sTeacher').value=x.teacher||'';gameChecks(x.games||[]);$('sSubmit').textContent='Değişikliği kaydet';$('sCancel').hidden=false;$('sName').focus()}
+});
+function resetForm(){edit=null;$('sName').value=$('sClass').value=$('sNo').value='';$('sSubmit').textContent='Öğrenciyi ekle';$('sCancel').hidden=true;gameChecks(picked().filter(g=>GAMES[level].includes(g)))}
+$('sCancel').onclick=()=>{resetForm();gameChecks([]);render()};
+$('sForm').onsubmit=e=>{e.preventDefault();const name=$('sName').value.trim(),games=picked();
+ if(!name)return say('Öğrencinin adını yazın.');if(!games.length)return say('En az bir oyun işaretleyin.');
+ if(save('students',edit||uid(),{name,cls:$('sClass').value.trim(),no:$('sNo').value.trim(),teacher:$('sTeacher').value,level,games,...(D.students[edit]?.test?{test:true}:{})})){say(name+' kaydedildi.');resetForm();render();$('sName').focus()}};
+$('bulkAdd').onclick=()=>{const games=picked(),lines=$('bulk').value.split('\n').map(x=>x.trim()).filter(Boolean);
+ if(!games.length)return say('Önce yukarıdan oyunları işaretleyin.');if(!lines.length)return say('Listeye en az bir satır yazın.');if(!ready)return say('Veriler yükleniyor.');
+ lines.forEach(l=>{const[name,cls='',no='']=l.split(/[;\t]/).map(x=>x.trim());if(name)save('students',uid(),{name,cls,no,teacher:$('sTeacher').value,level,games})});$('bulk').value='';say(lines.length+' öğrenci eklendi.')};
+const okMail=m=>/^[^\s\/@]+@[^\s\/@]+\.[^\s\/@]+$/.test(m);
+const allow=t=>{if(t.email&&okMail(t.email))persist('izinli',t.email,{name:t.name})};
+function dropTeacher(id){const m=D.teachers[id]?.email;drop('teachers',id);if(m&&!Object.values(D.teachers).some(t=>t.email===m))persist('izinli',m,null)}
+$('tForm').onsubmit=e=>{e.preventDefault();if(!isAdmin)return;const name=$('tName').value.trim(),email=$('tMail').value.trim().toLowerCase();
+ if(!name)return;if(email&&!okMail(email))return say('E-posta adresini kontrol edin.');
+ const t={name,branch:$('tBranch').value.trim(),email};
+ if(save('teachers',uid(),t)){allow(t);$('tName').value=$('tBranch').value=$('tMail').value=''}};
+const setS=o=>save('meta','ayarlar',{...S(),...o});
+$('admin').onchange=()=>setS({admin:$('admin').value.trim()});
+$('school').onchange=()=>setS({school:$('school').value.trim()||DEF.school});
+for(const[i,k]of[['win','win'],['draws','draw'],['loss','loss']])$(i).onchange=()=>{if($(i).value!=='')setS({[k]:+$(i).value})};
+for(const k of['asil','yedek'])$(k).onchange=()=>{if($(k).value!=='')setS({[k]:Math.max(0,+$(k).value)})};
+$('search').oninput=render;
+document.addEventListener('change',e=>{const d=e.target.dataset.over;if(!d)return;const[i,id]=d.split(','),k=level+'-'+i,L=structuredClone(league(k));L.over=L.over||{};if(e.target.value)L.over[id]=e.target.value;else delete L.over[id];save('leagues',k,L)});
+$('csvStu').onclick=()=>download(LN[level]+'-ogrenciler.csv',csv([['Ad soyad','Sınıf','No','Oyunlar','Danışman'],...students().filter(x=>x.level===level).map(x=>[x.name,x.cls,x.no,(x.games||[]).join(', '),D.teachers[x.teacher]?.name||''])]));
+$('csvTeam').onclick=()=>download(LN[level]+'-takim.csv',csv([['Oyun','Durum','Öğrenci','Puan'],...GAMES[level].flatMap(g=>team(g).filter(r=>r.st!=='yok').map(r=>[g,STN[r.st],nm(r.id),r.p]))]));
+$('backup').onclick=()=>download('kocatepe-lig-yedek.json',JSON.stringify(D));
+$('restore').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;let x;try{x=JSON.parse(await f.text());if(!x.students||!x.teachers)throw 0}catch(err){return say('Bu dosya bir lig yedeği değil.')}
+ ask('Yedekteki kayıtlar eklensin mi? Aynı kayıtların üzerine yazılır.',()=>{for(const c in D){if(!isAdmin&&(c==='meta'||c==='teachers'))continue;for(const[id,v]of Object.entries(x[c]||{}))if(/^[\w-]+$/.test(id)&&save(c,id,v)&&c==='teachers')allow(v)}say('Yedek yüklendi.')})};
+
+/* giriş ve canlı veri */
+function show(on){$('login').hidden=on;document.querySelector('main').hidden=!on;$('tabs').hidden=!on;$('levels').hidden=!on}
+render();
+if(!window.firebase){$('state').textContent='Bağlantı yok';$('loginText').textContent='Sunucuya ulaşılamadı. İnternet bağlantınızı kontrol edip sayfayı yenileyin.';$('signin').hidden=true}
+else{
+ firebase.initializeApp(firebaseConfig);
+ const auth=firebase.auth(),fs=firebase.firestore();auth.languageCode='tr';
+ let unsubs=[],session=0;
+ $('signin').onclick=()=>auth.signInWithPopup(new firebase.auth.GoogleAuthProvider()).catch(e=>say(e.code==='auth/popup-blocked'?'Tarayıcı giriş penceresini engelledi; izin verip tekrar deneyin.':e.code==='auth/popup-closed-by-user'?'Giriş iptal edildi.':'Giriş yapılamadı ('+e.code+').'));
+ $('signout').onclick=()=>pending?ask('Henüz kaydedilmemiş değişiklik var. Yine de çıkılsın mı?',()=>auth.signOut()):auth.signOut();
+ const fail=t=>{show(false);$('state').textContent='Giriş yapılmadı';$('loginText').textContent=t};
+ auth.onAuthStateChanged(async user=>{
+  const my=++session;unsubs.forEach(f=>f());unsubs=[];ready=false;db=null;isAdmin=false;for(const c in D)D[c]={};resetForm();
+  $('who').hidden=$('signout').hidden=!user;$('signin').hidden=!!user;
+  if(!user)return fail('Yönetici ve danışman öğretmenler Google hesabıyla giriş yapar.');
+  $('whoText').textContent=user.email;fail('Yetki kontrol ediliyor…');
+  let admin=false;
+  try{try{await fs.collection('izinli').get({source:'server'});admin=true}catch(e){if(e.code!=='permission-denied')throw e;await fs.collection('meta').get({source:'server'})}}
+  catch(e){if(my===session)fail(e.code==='permission-denied'?user.email+' adresine henüz izin verilmemiş. Yöneticiden bu adresi danışman öğretmen olarak eklemesini isteyin, sonra sayfayı yenileyin.':'Veritabanına ulaşılamadı. Sayfayı yenileyip tekrar deneyin.');return}
+  if(my!==session)return;
+  isAdmin=admin;db=fs;$('state').textContent='Yükleniyor…';
+  const wait=new Set(Object.keys(D));
+  Object.keys(D).forEach(c=>unsubs.push(fs.collection(c).onSnapshot(q=>{D[c]=Object.fromEntries(q.docs.map(d=>[d.id,d.data()]));wait.delete(c);if(!wait.size){if(!ready){ready=true;$('state').textContent='Otomatik kayıt açık';show(true)}render()}},()=>fail('Veriler okunamadı. Sayfayı yenileyin.'))));
+ });
+}
+</script>
+</body>
+</html>
