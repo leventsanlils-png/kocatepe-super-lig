@@ -74,7 +74,7 @@ dialog{background:var(--card);color:var(--ink);border:1px solid var(--line);bord
 <section id="ana">
  <div class="warn" id="testBox" hidden>Listede örnek test verisi var. Gerçek öğrencileri girmeden önce silin. <button class="d" id="testDel">Test verilerini sil</button></div>
  <div id="home" style="margin:6px 0 14px"></div>
- <div class="card"><h2>Yönetici ayarları</h2>
+ <div class="card" id="adminCard"><h2>Yönetici ayarları</h2>
   <div class="row"><label>Yönetici adı<input id="admin"></label><label>Okul adı<input id="school"></label></div>
  </div>
  <div class="grid">
@@ -253,7 +253,8 @@ function renderHome(){
  const names=st=>tm.filter(r=>r.st===st).map(r=>esc(nm(r.id))).join(', ')||'—';
  $('home').innerHTML=`<div class="dash">
   <div class="card pan"><h2>🧩 Oyunlar</h2>${GAMES[level].map((x,i)=>`<button class="gbtn ${i===game?'on':''}" data-hgame="${i}">${x}<span>${inGame(level,x).length} öğrenci</span></button>`).join('')}</div>
-  <div class="col"><div class="card pan"><h2>👤 Yönetici</h2><b>${esc(s.admin)}</b><div class="mute">Okul: ${esc(s.school)}</div></div>
+  <div class="col"><div class="card pan"><h2>👤 Yönetici</h2><b>${esc(s.admin)}</b><div class="mute">Okul: ${esc(s.school)}</div><button data-scroll="adminCard">Yönetici ayarları</button></div>
+   <div class="card pan"><h2>🎓 Danışman öğretmenler</h2>${tbl(['Öğretmen','Branş','Öğrenci'],Object.entries(D.teachers).sort((a,b)=>a[1].name.localeCompare(b[1].name,'tr')).map(([id,t])=>[esc(t.name),esc(t.branch)||'—',students().filter(x=>x.teacher===id&&x.level===level).length]),'Henüz danışman öğretmen yok.')}<button data-scroll="tForm">Danışman öğretmen ekle</button></div>
    <div class="card pan"><h2>👥 Takım Seçimi</h2><div class="mute">Oyun başına asıl ${+s.asil} · yedek ${+s.yedek}</div><div class="pick a">${g} asıl: <b>${names('asil')}</b></div><div class="pick">${g} yedek: <b>${names('yedek')}</b></div><button data-go="secim">Takım seçimine git</button></div></div>
   <div class="card pan"><h2>📋 ${LN[level]} · ${g} öğrencileri</h2><div class="scroll">${tbl(['Öğrenci','Sınıf','No'],list.map(x=>[esc(x.name),esc(x.cls),esc(x.no)]),'Bu oyunda öğrenci yok. Aşağıdan ekleyin.')}</div><button data-go="ogr">Tüm öğrenciler</button></div>
  </div>
@@ -316,6 +317,7 @@ document.addEventListener('click',e=>{
  if(d.level){level=d.level;game=0;resetForm();render()}
  if(d.tab){tab=d.tab;render()}
  if(d.game){game=+d.game;render()}
+ if(d.scroll){const el=$(d.scroll);el.scrollIntoView({behavior:'smooth',block:'center'});const f=el.querySelector('input:not(:disabled)');if(f)f.focus({preventScroll:true})}
  if(d.hgame){game=+d.hgame;render()}
  if(d.go){tab=d.go;render();scrollTo(0,0)}
  if(d.draw)makeDraw(d.draw);
