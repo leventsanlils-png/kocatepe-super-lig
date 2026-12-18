@@ -52,7 +52,7 @@ th,td{text-align:left;padding:7px 8px;border-bottom:1px solid var(--line)}th{fon
 .mute{color:var(--mute)}.warn{background:var(--soft);border-radius:8px;padding:8px 12px;margin:8px 0}
 .tag{display:inline-block;border-radius:4px;padding:1px 8px;background:var(--soft);font-weight:600}
 #askText{white-space:pre-line}#xlRes{margin-top:8px}
-#login{max-width:420px;margin:32px auto}#login button{margin-top:6px}.who{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+#login label{margin-top:8px}#login form{margin-top:6px}#login{max-width:420px;margin:32px auto}#login button{margin-top:6px}.who{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
 dialog{background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:10px;max-width:360px}
 #msg{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:9px 16px;border-radius:8px;max-width:92%}
 #msg:empty{display:none}[hidden]{display:none!important}
@@ -69,11 +69,23 @@ dialog{background:var(--card);color:var(--ink);border:1px solid var(--line);bord
  </div>
  <nav id="tabs" hidden><button data-tab="ana">Ana Panel</button><button data-tab="ogr">Öğrenciler</button><button data-tab="es">Eşlendirme</button><button data-tab="puan">Puan Durumu</button><button data-tab="secim">Takım Seçimi</button></nav>
 </div></header>
-<div class="card" id="login"><h2>Giriş</h2><p id="loginText">Yönetici ve danışman öğretmenler Google hesabıyla giriş yapar.</p><button class="p" id="signin">Google ile giriş yap</button></div>
+<div class="card" id="login"><h2>Giriş</h2><p id="loginText" class="mute">Kullanıcı adınız e-posta adresinizdir.</p>
+ <div id="lForms">
+  <div class="seg" id="lTabs"><button type="button" data-lt="in" class="on">Giriş yap</button><button type="button" data-lt="up">Danışman kaydı</button></div>
+  <form id="fIn"><label>E-posta (kullanıcı adı)<input id="liMail" type="email" autocomplete="username" required></label><label>Şifre<input id="liPass" type="password" autocomplete="current-password" required></label>
+   <button class="p">Giriş yap</button> <button type="button" id="forgot">Şifremi unuttum</button></form>
+  <form id="fUp" hidden><label>Ad soyad<input id="luName" autocomplete="name" required maxlength="80"></label><label>Telefon<input id="luPhone" type="tel" autocomplete="tel" required placeholder="05xx xxx xx xx"></label>
+   <label>E-posta (kullanıcı adınız olacak)<input id="luMail" type="email" autocomplete="username" required></label><label>Okul<input id="luSchool" required maxlength="100"></label>
+   <label>Şifre (en az 6 karakter)<input id="luPass" type="password" autocomplete="new-password" minlength="6" required></label><label>Şifre tekrar<input id="luPass2" type="password" autocomplete="new-password" minlength="6" required></label>
+   <button class="p">Kayıt ol</button><p class="mute">Kaydınız yönetici onayladıktan sonra etkinleşir.</p></form>
+  <p class="mute" style="margin-top:14px">Yönetici girişi:</p><button class="p" id="signin">Google ile giriş yap</button>
+ </div>
+</div>
 <main hidden>
 <section id="ana">
  <div class="warn" id="testBox" hidden>Listede örnek test verisi var. Gerçek öğrencileri girmeden önce silin. <button class="d" id="testDel">Test verilerini sil</button></div>
  <div id="home" style="margin:6px 0 14px"></div>
+ <div class="card" id="appCard" hidden><h2>Danışman kayıtları</h2><div class="scroll" id="appList"></div></div>
  <div class="card" id="adminCard"><h2>Yönetici ayarları</h2>
   <div class="row"><label>Yönetici adı<input id="admin"></label><label>Okul adı<input id="school"></label></div>
  </div>
@@ -246,7 +258,7 @@ function render(){
  const q=$('search').value.toLocaleLowerCase('tr');
  $('sList').innerHTML=tbl(['Ad soyad','Sınıf','No','Oyunlar','Danışman',''],students().filter(x=>x.level===level&&x.name.toLocaleLowerCase('tr').includes(q)).map(x=>[esc(x.name),esc(x.cls),esc(x.no),esc((x.games||[]).join(', ')),esc(D.teachers[x.teacher]?.name||'—'),`<button data-edit="${esc(x.id)}">Düzenle</button> <button class="d" data-del="${esc(x.id)}">Sil</button>`]),LN[level]+' listesinde öğrenci yok. Ana Panel’den ekleyin.');
  for(const el of['gameEs','gamePuan'])$(el).innerHTML=GAMES[level].map((g,i)=>`<button data-game="${i}" class="${i===game?'on':''}">${g} (${inGame(level,g).length})</button>`).join('');
- renderHome();renderDraw();renderTable();renderTeams();
+ renderHome();renderApps();renderDraw();renderTable();renderTeams();
 }
 function renderHome(){
  const s=S(),g=gName(),list=inGame(level,g),L=league(),rows=standings(L,list),tm=team(g),medal=['🥇','🥈','🥉'];
@@ -339,7 +351,7 @@ $('bulkAdd').onclick=()=>{const games=picked(),lines=$('bulk').value.split('\n')
  lines.forEach(l=>{const[name,cls='',no='']=l.split(/[;\t]/).map(x=>x.trim());if(name)save('students',uid(),{name,cls,no,teacher:$('sTeacher').value,level,games})});$('bulk').value='';say(lines.length+' öğrenci eklendi.')};
 const okMail=m=>/^[^\s\/@]+@[^\s\/@]+\.[^\s\/@]+$/.test(m);
 const allow=t=>{if(t.email&&okMail(t.email))persist('izinli',t.email,{name:t.name})};
-function dropTeacher(id){const m=D.teachers[id]?.email;drop('teachers',id);if(m&&!Object.values(D.teachers).some(t=>t.email===m))persist('izinli',m,null)}
+function dropTeacher(id){const m=D.teachers[id]?.email,u=D.teachers[id]?.uid;drop('teachers',id);if(u){persist('izinli',u,null);if(BV[u]){BV[u].durum='bekliyor';persist('basvurular',u,BV[u])}}if(m&&!Object.values(D.teachers).some(t=>t.email===m))persist('izinli',m,null)}
 $('tForm').onsubmit=e=>{e.preventDefault();if(!isAdmin)return;const name=$('tName').value.trim(),email=$('tMail').value.trim().toLowerCase();
  if(!name)return;if(email&&!okMail(email))return say('E-posta adresini kontrol edin.');
  const t={name,branch:$('tBranch').value.trim(),email};
@@ -401,30 +413,62 @@ $('backup').onclick=()=>download('kocatepe-lig-yedek.json',JSON.stringify(D));
 $('restore').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;let x;try{x=JSON.parse(await f.text());if(!x.students||!x.teachers)throw 0}catch(err){return say('Bu dosya bir lig yedeği değil.')}
  ask('Yedekteki kayıtlar eklensin mi? Aynı kayıtların üzerine yazılır.',()=>{for(const c in D){if(!isAdmin&&(c==='meta'||c==='teachers'))continue;for(const[id,v]of Object.entries(x[c]||{}))if(/^[\w-]+$/.test(id)&&save(c,id,v)&&c==='teachers')allow(v)}say('Yedek yüklendi.')})};
 
+/* danışman kayıtları */
+const BV={};
+function renderApps(){
+ $('appCard').hidden=!isAdmin;if(!isAdmin)return;
+ const rows=Object.entries(BV).sort((a,b)=>(a[1].durum===b[1].durum?0:a[1].durum==='bekliyor'?-1:1)||String(b[1].tarih).localeCompare(String(a[1].tarih))),n=rows.filter(r=>r[1].durum!=='onayli').length;
+ $('appList').innerHTML=(n?`<div class="warn"><b>${n} danışman onay bekliyor.</b></div>`:'')+tbl(['Ad soyad','Telefon','E-posta','Okul','Durum',''],rows.map(([id,b])=>[esc(b.name),esc(b.phone),esc(b.email),esc(b.school),b.durum==='onayli'?'Onaylı':'<b>Onay bekliyor</b>',b.durum==='onayli'?`<button class="d" data-bvoff="${esc(id)}">Yetkiyi kaldır</button>`:`<button class="p" data-bvok="${esc(id)}">Onayla</button> <button class="d" data-bvno="${esc(id)}">Reddet</button>`]),'Henüz kayıt yok. Öğretmenler giriş ekranındaki “Danışman kaydı” ile başvurur.');
+}
+document.addEventListener('click',e=>{
+ const d=e.target.closest('button')?.dataset;if(!d||!isAdmin)return;
+ if(d.bvok){const id=d.bvok,b=BV[id];if(b)ask(b.name+' onaylansın mı? Bu kişi öğrenci ve sonuç girebilecek.',()=>{persist('izinli',id,{name:b.name});save('teachers',id,{name:b.name,branch:'',school:b.school,email:b.email,uid:id});b.durum='onayli';persist('basvurular',id,b);render();say(b.name+' onaylandı.')})}
+ if(d.bvno){const id=d.bvno,b=BV[id];if(b)ask(b.name+' kaydı silinsin mi?',()=>{delete BV[id];persist('basvurular',id,null);render()})}
+ if(d.bvoff){const id=d.bvoff,b=BV[id];if(b)ask(b.name+' için giriş yetkisi kaldırılsın mı?',()=>{persist('izinli',id,null);delete D.teachers[id];persist('teachers',id,null);b.durum='bekliyor';persist('basvurular',id,b);render()})}
+});
+
 /* giriş ve canlı veri */
 function show(on){$('login').hidden=on;document.querySelector('main').hidden=!on;$('tabs').hidden=!on;$('levels').hidden=!on}
 render();
-if(!window.firebase){$('state').textContent='Bağlantı yok';$('loginText').textContent='Sunucuya ulaşılamadı. İnternet bağlantınızı kontrol edip sayfayı yenileyin.';$('signin').hidden=true}
+if(!window.firebase){$('state').textContent='Bağlantı yok';$('loginText').textContent='Sunucuya ulaşılamadı. İnternet bağlantınızı kontrol edip sayfayı yenileyin.';$('lForms').hidden=true}
 else{
  firebase.initializeApp(firebaseConfig);
  const auth=firebase.auth(),fs=firebase.firestore();auth.languageCode='tr';
- let unsubs=[],session=0;
- $('signin').onclick=()=>auth.signInWithPopup(new firebase.auth.GoogleAuthProvider()).catch(e=>say(e.code==='auth/popup-blocked'?'Tarayıcı giriş penceresini engelledi; izin verip tekrar deneyin.':e.code==='auth/popup-closed-by-user'?'Giriş iptal edildi.':'Giriş yapılamadı ('+e.code+').'));
- $('signout').onclick=()=>pending?ask('Henüz kaydedilmemiş değişiklik var. Yine de çıkılsın mı?',()=>auth.signOut()):auth.signOut();
+ let unsubs=[],session=0,regBusy=false;
+ const ET={'auth/invalid-credential':'E-posta veya şifre hatalı.','auth/wrong-password':'E-posta veya şifre hatalı.','auth/user-not-found':'E-posta veya şifre hatalı.','auth/invalid-login-credentials':'E-posta veya şifre hatalı.','auth/email-already-in-use':'Bu e-posta ile zaten kayıt var. Giriş yapın.','auth/weak-password':'Şifre en az 6 karakter olmalı.','auth/invalid-email':'E-posta adresi geçersiz.','auth/too-many-requests':'Çok fazla deneme. Biraz bekleyin.','auth/operation-not-allowed':'E-posta ile giriş henüz açılmamış.','auth/popup-closed-by-user':'Giriş iptal edildi.','auth/popup-blocked':'Tarayıcı giriş penceresini engelledi; izin verip tekrar deneyin.','auth/network-request-failed':'Bağlantı hatası.'};
+ const errTxt=e=>ET[e.code]||'İşlem yapılamadı ('+(e.code||e.message)+').';
+ document.querySelectorAll('[data-lt]').forEach(b=>b.onclick=()=>{const up=b.dataset.lt==='up';$('fIn').hidden=up;$('fUp').hidden=!up;document.querySelectorAll('[data-lt]').forEach(x=>x.classList.toggle('on',x===b))});
+ $('signin').onclick=()=>auth.signInWithPopup(new firebase.auth.GoogleAuthProvider()).catch(e=>say(errTxt(e)));
+ $('fIn').onsubmit=e=>{e.preventDefault();auth.signInWithEmailAndPassword($('liMail').value.trim(),$('liPass').value).catch(er=>say(errTxt(er)))};
+ $('forgot').onclick=()=>{const m=$('liMail').value.trim();if(!m)return say('Önce e-posta adresinizi yazın.');auth.sendPasswordResetEmail(m).then(()=>say('Şifre yenileme bağlantısı e-postanıza gönderildi.')).catch(er=>say(errTxt(er)))};
+ $('fUp').onsubmit=async e=>{e.preventDefault();const v=id=>$(id).value.trim();
+  if($('luPass').value!==$('luPass2').value)return say('Şifreler aynı değil.');
+  if(!/^[0-9+()\s-]{7,20}$/.test(v('luPhone')))return say('Telefon numarasını kontrol edin.');
+  regBusy=true;let c;
+  try{c=await auth.createUserWithEmailAndPassword(v('luMail'),$('luPass').value)}catch(er){regBusy=false;return say(errTxt(er))}
+  try{await fs.doc('basvurular/'+c.user.uid).set({name:v('luName'),phone:v('luPhone'),email:v('luMail').toLowerCase(),school:v('luSchool'),durum:'bekliyor',uid:c.user.uid,tarih:new Date().toISOString()})}
+  catch(er){regBusy=false;say('Kayıt kaydedilemedi, tekrar deneyin.');try{await c.user.delete()}catch(x){await auth.signOut()};return}
+  regBusy=false;enter(c.user);
+ };
  const fail=t=>{show(false);$('state').textContent='Giriş yapılmadı';$('loginText').textContent=t};
- auth.onAuthStateChanged(async user=>{
-  const my=++session;unsubs.forEach(f=>f());unsubs=[];ready=false;db=null;isAdmin=false;for(const c in D)D[c]={};resetForm();
-  $('who').hidden=$('signout').hidden=!user;$('signin').hidden=!!user;
-  if(!user)return fail('Yönetici ve danışman öğretmenler Google hesabıyla giriş yapar.');
+ async function enter(user){
+  const my=++session;unsubs.forEach(f=>f());unsubs=[];ready=false;db=null;isAdmin=false;for(const c in D)D[c]={};for(const k in BV)delete BV[k];resetForm();
+  $('who').hidden=$('signout').hidden=!user;$('lForms').hidden=!!user;
+  if(!user)return fail('Kullanıcı adınız e-posta adresinizdir.');
   $('whoText').textContent=user.email;fail('Yetki kontrol ediliyor…');
-  let admin=false;
-  try{try{await fs.collection('izinli').get({source:'server'});admin=true}catch(e){if(e.code!=='permission-denied')throw e;await fs.collection('meta').get({source:'server'})}}
-  catch(e){if(my===session)fail(e.code==='permission-denied'?user.email+' adresine henüz izin verilmemiş. Yöneticiden bu adresi danışman öğretmen olarak eklemesini isteyin, sonra sayfayı yenileyin.':'Veritabanına ulaşılamadı. Sayfayı yenileyip tekrar deneyin.');return}
+  let admin=false,member=true;
+  try{try{await fs.collection('izinli').get({source:'server'});admin=true}catch(e){if(e.code!=='permission-denied')throw e;try{await fs.collection('meta').get({source:'server'})}catch(e2){if(e2.code!=='permission-denied')throw e2;member=false}}}
+  catch(e){if(my===session)fail('Veritabanına ulaşılamadı. Sayfayı yenileyip tekrar deneyin.');return}
   if(my!==session)return;
+  if(!member){let bv=null;try{bv=await fs.doc('basvurular/'+user.uid).get({source:'server'})}catch(e){}
+   return fail(bv&&bv.exists?'Kaydınız alındı. Yönetici onayladıktan sonra giriş yapabilirsiniz. Onaylanınca bu sayfayı yenileyin.':user.email+' adresine izin verilmemiş. Yöneticiyle iletişime geçin.')}
   isAdmin=admin;db=fs;$('state').textContent='Yükleniyor…';
   const wait=new Set(Object.keys(D));
   Object.keys(D).forEach(c=>unsubs.push(fs.collection(c).onSnapshot(q=>{D[c]=Object.fromEntries(q.docs.map(d=>[d.id,d.data()]));wait.delete(c);if(!wait.size){if(!ready){ready=true;$('state').textContent='Otomatik kayıt açık';show(true)}render()}},()=>fail('Veriler okunamadı. Sayfayı yenileyin.'))));
- });
+  if(admin)unsubs.push(fs.collection('basvurular').onSnapshot(q=>{for(const k in BV)delete BV[k];q.docs.forEach(d=>BV[d.id]=d.data());render()},()=>{}));
+ }
+ $('signout').onclick=()=>pending?ask('Henüz kaydedilmemiş değişiklik var. Yine de çıkılsın mı?',()=>auth.signOut()):auth.signOut();
+ auth.onAuthStateChanged(u=>{if(!regBusy)enter(u)});
 }
 </script>
 </body>
