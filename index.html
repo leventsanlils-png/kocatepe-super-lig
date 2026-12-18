@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Kocatepe Zeka Oyunları Süper Ligi</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 <link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600&family=Barlow+Condensed:wght@600;700&display=swap" rel="stylesheet">
 <style>
 :root{--bg:#eef1f4;--card:#fff;--ink:#14213d;--mute:#5c677d;--line:#d5dbe4;--acc:#0f7c74;--acc-ink:#fff;--gold:#c98a00;--bad:#b3261e;--soft:#e3f1ef}
@@ -50,6 +51,7 @@ th,td{text-align:left;padding:7px 8px;border-bottom:1px solid var(--line)}th{fon
 .res{display:flex;gap:4px;align-items:center;margin:3px 0}.champ{font-size:18px;border-left:5px solid var(--gold)}.res button{padding:4px 9px}
 .mute{color:var(--mute)}.warn{background:var(--soft);border-radius:8px;padding:8px 12px;margin:8px 0}
 .tag{display:inline-block;border-radius:4px;padding:1px 8px;background:var(--soft);font-weight:600}
+#askText{white-space:pre-line}#xlRes{margin-top:8px}
 #login{max-width:420px;margin:32px auto}#login button{margin-top:6px}.who{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
 dialog{background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:10px;max-width:360px}
 #msg{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:9px 16px;border-radius:8px;max-width:92%}
@@ -91,6 +93,11 @@ dialog{background:var(--card);color:var(--ink);border:1px solid var(--line);bord
     <textarea id="bulk" rows="5" aria-label="Öğrenci listesi"></textarea><div class="row"><button type="button" id="bulkAdd">Listeyi ekle</button></div>
    </details>
   </form>
+ </div>
+ <div class="card" id="xlCard"><h2>Excel ile toplu öğrenci yükleme</h2>
+  <p class="mute">Sütunlar: <b>Ad soyad · Sınıf · No · Oyunlar · Danışman</b>. Önce üstten İlkokul veya Ortaokul’u seçin, sonra dosyayı yükleyin. Oyunları virgülle ayırın, hepsi için “Hepsi” yazın.</p>
+  <div class="row"><button type="button" id="xlTpl">Excel şablonunu indir</button><label>Excel / CSV dosyası seç<input type="file" id="xlFile" accept=".xlsx,.xls,.csv"></label></div>
+  <div id="xlRes" class="mute"></div>
  </div>
  <div class="card"><h2>Oyunlara göre öğrenci sayısı</h2><div class="scroll" id="summary"></div></div>
  <div class="card"><h2>Yedek</h2><p class="mute">Tüm verileri dosyaya indirin veya indirdiğiniz yedeği geri yükleyin.</p>
@@ -298,7 +305,7 @@ $('testDel').onclick=()=>ask('Test öğrencileri ve onların maç sonuçları si
 
 /* indirme */
 function download(filename,data){
- const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([data],{type:filename.endsWith('.json')?'application/json':'text/csv;charset=utf-8'}));
+ const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([data],{type:filename.endsWith('.json')?'application/json':filename.endsWith('.xlsx')?'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet':'text/csv;charset=utf-8'}));
  a.download=filename;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),1000);
 }
 const csv=rows=>'\ufeff'+rows.map(r=>r.map(c=>{let v=String(c??'');if(/^[=+\-@]/.test(v))v="'"+v;return'"'+v.replace(/"/g,'""')+'"'}).join(';')).join('\r\n');
@@ -342,7 +349,51 @@ for(const[i,k]of[['win','win'],['draws','draw'],['loss','loss']])$(i).onchange=(
 for(const k of['asil','yedek'])$(k).onchange=()=>{if($(k).value!=='')setS({[k]:Math.max(0,+$(k).value)})};
 $('search').oninput=render;
 document.addEventListener('change',e=>{const d=e.target.dataset.over;if(!d)return;const[i,id]=d.split(','),k=level+'-'+i,L=structuredClone(league(k));L.over=L.over||{};if(e.target.value)L.over[id]=e.target.value;else delete L.over[id];save('leagues',k,L)});
-$('csvStu').onclick=()=>download(LN[level]+'-ogrenciler.csv',csv([['Ad soyad','Sınıf','No','Oyunlar','Danışman'],...students().filter(x=>x.level===level).map(x=>[x.name,x.cls,x.no,(x.games||[]).join(', '),D.teachers[x.teacher]?.name||''])]));
+/* excel */
+const fold=s=>String(s??'').toLocaleLowerCase('tr').normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/ı/g,'i').replace(/[^a-z0-9]/g,'');
+const HM={adsoyad:'name',ad:'name',isim:'name',ogrenci:'name',sinif:'cls',sinifsube:'cls',no:'no',okulno:'no',numara:'no',oyunlar:'games',oyun:'games',danisman:'teacher',danismanogretmen:'teacher'};
+function parseSheet(rows){
+ let hi=rows.findIndex(r=>r.some(c=>HM[fold(c)]==='name'));let col={name:0,cls:1,no:2,games:3,teacher:4};
+ if(hi>=0){col={};rows[hi].forEach((c,i)=>{const k=HM[fold(c)];if(k&&!(k in col))col[k]=i})}
+ const gm=Object.fromEntries(GAMES[level].map(g=>[fold(g),g])),add=[],issues=[],seen=new Set(students().filter(x=>x.level===level).map(x=>fold(x.name)+'|'+fold(x.no)));
+ const tn=n=>Object.entries(D.teachers).find(([,t])=>fold(t.name)===fold(n));
+ rows.slice(hi+1).forEach((r,i)=>{
+  const v=k=>String(r[col[k]]??'').trim(),line=hi+i+2;if(!r.some(c=>String(c).trim()))return;
+  const name=v('name');if(!name)return issues.push(line+'. satır: ad soyad boş, atlandı');
+  const key=fold(name)+'|'+fold(v('no'));if(seen.has(key))return issues.push(line+'. satır: '+name+' zaten kayıtlı, atlandı');
+  let games=[],bad=[];
+  v('games').split(/[,;\/\n]+/).map(x=>x.trim()).filter(Boolean).forEach(x=>{if(['hepsi','tumu'].includes(fold(x)))games.push(...GAMES[level]);else if(gm[fold(x)])games.push(gm[fold(x)]);else bad.push(x)});
+  games=[...new Set(games)];
+  if(bad.length)issues.push(line+'. satır: '+name+' için '+LN[level]+' oyunu olmayan "'+bad.join(', ')+'" yok sayıldı');
+  if(!games.length)return issues.push(line+'. satır: '+name+' için geçerli oyun yok, atlandı');
+  let teacher='';if(v('teacher')){const t=tn(v('teacher'));if(t)teacher=t[0];else issues.push(line+'. satır: "'+v('teacher')+'" adlı danışman kayıtlı değil, boş bırakıldı')}
+  seen.add(key);add.push({name,cls:v('cls'),no:v('no'),teacher,level,games});
+ });
+ return{add,issues};
+}
+async function readFile(f){
+ if(window.XLSX){const wb=XLSX.read(await f.arrayBuffer(),{type:'array'});return XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]],{header:1,defval:'',raw:false})}
+ if(/\.csv$/i.test(f.name))return(await f.text()).replace(/^\ufeff/,'').split(/\r?\n/).map(l=>l.split(/[;\t]|,(?=\S)/));
+ throw new Error('lib');
+}
+$('xlFile').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;if(!ready)return say('Veriler yükleniyor, birazdan tekrar deneyin.');
+ let rows;try{rows=await readFile(f)}catch(err){return say(err.message==='lib'?'Excel okuyucu yüklenemedi. Dosyayı CSV olarak kaydedip deneyin.':'Dosya okunamadı.')}
+ if(rows.length>1001)return say('En fazla 1000 öğrenci yüklenebilir.');
+ const{add,issues}=parseSheet(rows);$('xlRes').textContent='';
+ if(!add.length)return say('Eklenecek öğrenci bulunamadı.'+(issues.length?' '+issues[0]:''));
+ ask(LN[level]+' listesine '+add.length+' öğrenci eklenecek.'+(issues.length?'\n\nUyarılar ('+issues.length+'):\n'+issues.slice(0,8).join('\n')+(issues.length>8?'\n…':''):''),()=>{add.forEach(x=>save('students',uid(),x));$('xlRes').textContent=add.length+' öğrenci eklendi'+(issues.length?', '+issues.length+' uyarı var.':'.');say(add.length+' öğrenci eklendi.')});
+};
+$('xlTpl').onclick=()=>{
+ if(!window.XLSX)return say('Excel kitaplığı yüklenemedi; bağlantıyı kontrol edin.');
+ const g=GAMES[level],t=Object.values(D.teachers)[0]?.name||'',c=level==='ilk'?'4/A':'7/B',n=level==='ilk'?101:201;
+ const ws=XLSX.utils.aoa_to_sheet([['Ad soyad','Sınıf','No','Oyunlar','Danışman'],['Ayşe Yılmaz',c,String(n),g.slice(0,2).join(', '),t],['Mehmet Demir',c,String(n+1),g[2],t]]);ws['!cols']=[{wch:24},{wch:10},{wch:10},{wch:40},{wch:24}];
+ const info=XLSX.utils.aoa_to_sheet([['Seviye',LN[level]],['Geçerli oyunlar',g.join(', ')],['Oyunlar','Birden fazlaysa virgülle ayırın. Hepsi için: Hepsi'],['Danışman','Panelde kayıtlı öğretmen adı. Boş bırakılabilir.'],['Not','Yüklemeden önce üstten doğru seviyeyi seçin. İlk sayfa okunur.']]);info['!cols']=[{wch:16},{wch:70}];
+ const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,ws,'Öğrenciler');XLSX.utils.book_append_sheet(wb,info,'Açıklama');
+ download(LN[level]+'-ogrenci-sablonu.xlsx',XLSX.write(wb,{type:'array',bookType:'xlsx'}));
+};
+$('csvStu').onclick=()=>{const rows=[['Ad soyad','Sınıf','No','Oyunlar','Danışman'],...students().filter(x=>x.level===level).map(x=>[x.name,x.cls,x.no,(x.games||[]).join(', '),D.teachers[x.teacher]?.name||''])];
+ if(window.XLSX){const wb=XLSX.utils.book_new(),ws=XLSX.utils.aoa_to_sheet(rows);ws['!cols']=[{wch:24},{wch:10},{wch:10},{wch:40},{wch:24}];XLSX.utils.book_append_sheet(wb,ws,'Öğrenciler');download(LN[level]+'-ogrenciler.xlsx',XLSX.write(wb,{type:'array',bookType:'xlsx'}))}
+ else download(LN[level]+'-ogrenciler.csv',csv(rows))};
 $('csvTeam').onclick=()=>download(LN[level]+'-takim.csv',csv([['Oyun','Durum','Öğrenci','Puan'],...GAMES[level].flatMap(g=>team(g).filter(r=>r.st!=='yok').map(r=>[g,STN[r.st],nm(r.id),r.p]))]));
 $('backup').onclick=()=>download('kocatepe-lig-yedek.json',JSON.stringify(D));
 $('restore').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;let x;try{x=JSON.parse(await f.text());if(!x.students||!x.teachers)throw 0}catch(err){return say('Bu dosya bir lig yedeği değil.')}
