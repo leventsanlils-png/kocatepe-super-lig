@@ -263,11 +263,13 @@ function render(){
 function renderHome(){
  const s=S(),g=gName(),list=inGame(level,g),L=league(),rows=standings(L,list),tm=team(g),medal=['🥇','🥈','🥉'];
  const names=st=>tm.filter(r=>r.st===st).map(r=>esc(nm(r.id))).join(', ')||'—';
- $('home').innerHTML=`<div class="dash">
-  <div class="card pan"><h2>🧩 Oyunlar</h2>${GAMES[level].map((x,i)=>`<button class="gbtn ${i===game?'on':''}" data-hgame="${i}">${x}<span>${inGame(level,x).length} öğrenci</span></button>`).join('')}</div>
-  <div class="col"><div class="card pan"><h2>👤 Yönetici</h2><b>${esc(s.admin)}</b><div class="mute">Okul: ${esc(s.school)}</div><button data-scroll="adminCard">Yönetici ayarları</button></div>
+ $('home').innerHTML=`<div class="dash2" style="margin-bottom:12px">
+  <div class="card pan"><h2>👤 Yönetici</h2><b>${esc(s.admin)}</b><div class="mute">Okul: ${esc(s.school)}</div><button data-scroll="adminCard">Yönetici ayarları</button></div>
    <div class="card pan"><h2>🎓 Danışman öğretmenler</h2>${tbl(['Öğretmen','Branş','Öğrenci'],Object.entries(D.teachers).sort((a,b)=>a[1].name.localeCompare(b[1].name,'tr')).map(([id,t])=>[esc(t.name),esc(t.branch)||'—',students().filter(x=>x.teacher===id&&x.level===level).length]),'Henüz danışman öğretmen yok.')}<button data-scroll="tForm">Danışman öğretmen ekle</button></div>
-   <div class="card pan"><h2>👥 Takım Seçimi</h2><div class="mute">Oyun başına asıl ${+s.asil} · yedek ${+s.yedek}</div><div class="pick a">${g} asıl: <b>${names('asil')}</b></div><div class="pick">${g} yedek: <b>${names('yedek')}</b></div><button data-go="secim">Takım seçimine git</button></div></div>
+ </div>
+ <div class="dash">
+  <div class="card pan"><h2>🧩 Oyunlar</h2>${GAMES[level].map((x,i)=>`<button class="gbtn ${i===game?'on':''}" data-hgame="${i}">${x}<span>${inGame(level,x).length} öğrenci</span></button>`).join('')}</div>
+  <div class="col">   <div class="card pan"><h2>👥 Takım Seçimi</h2><div class="mute">Oyun başına asıl ${+s.asil} · yedek ${+s.yedek}</div><div class="pick a">${g} asıl: <b>${names('asil')}</b></div><div class="pick">${g} yedek: <b>${names('yedek')}</b></div><button data-go="secim">Takım seçimine git</button></div></div>
   <div class="card pan"><h2>📋 ${LN[level]} · ${g} öğrencileri</h2><div class="scroll">${tbl(['Öğrenci','Sınıf','No'],list.map(x=>[esc(x.name),esc(x.cls),esc(x.no)]),'Bu oyunda öğrenci yok. Aşağıdan ekleyin.')}</div><button data-go="ogr">Tüm öğrenciler</button></div>
  </div>
  <div class="dash2" style="margin-top:12px">
